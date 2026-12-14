@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Regla de 3</title>
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --panel: #ffffff;
+    --texto: #1b1b1b;
+    --texto-sec: #666;
+    --borde: #ddd;
+    --primario: #1e6f5c;
+    --primario-dark: #164f42;
+    --peligro: #b23b3b;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--texto);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  .tabs {
+    display: flex;
+    background: var(--primario-dark);
+    position: sticky;
+    top: 0;
+    z-index: 11;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 12px 8px;
+    border: none;
+    background: transparent;
+    color: rgba(255,255,255,0.65);
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+  }
+  .tab-btn.activo { color: #fff; border-bottom-color: #fff; }
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--primario);
+    color: #fff;
+    position: sticky;
+    top: 41px;
+    z-index: 10;
+  }
+  .titulo-input {
+    flex: 1;
+    min-width: 0;
+    font-size: 1.15rem;
+    font-weight: 600;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+  }
+  .titulo-input::placeholder { color: rgba(255,255,255,0.75); }
+  .titulo-input:focus { outline: none; background: rgba(255,255,255,0.25); }
+  .icon-btn {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    font-size: 1.2rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .icon-btn:active { background: rgba(255,255,255,0.3); }
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 14px 12px 40px;
+  }
+  #descripcion {
+    width: 100%;
+    resize: vertical;
+    padding: 10px 12px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: inherit;
+    margin-bottom: 14px;
+    background: var(--panel);
+    color: var(--texto);
+  }
+  .tabla-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    background: var(--panel);
+    -webkit-overflow-scrolling: touch;
+  }
+  table { border-collapse: collapse; width: 100%; min-width: 560px; }
+  th, td { padding: 6px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--borde); }
+  th {
+    font-size: 14px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #fff;
+    background: #14213d;
+    position: sticky;
+    top: 0;
+  }
+  .col-desc { min-width: 150px; width: 32%; }
+  .col-ingrediente { min-width: 304px; }
+  .col-num { min-width: 74px; }
+  .col-cantidad { min-width: 92px; }
+  .col-x input { font-weight: 700; color: var(--primario-dark); }
+  th.col-densidad, td.col-densidad, th.col-ajustada, td.col-ajustada { display: none; }
+  .col-del { width: 36px; }
+  .col-ref { width: 46px; text-align: center; }
+  .col-check { width: 40px; text-align: center; }
+  .col-unidad { min-width: 56px; }
+  .col-unidad select { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 2px; }
+  .col-notas { min-width: 126px; }
+  td input, td select {
+    width: 100%;
+    padding: 8px 6px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    background: transparent;
+  }
+  td input:focus, td select:focus { outline: none; border-color: var(--primario); background: #fff; }
+  td input[type="number"] { -moz-appearance: textfield; }
+  td input[type="number"]::-webkit-outer-spin-button,
+  td input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  td input[readonly] { background: #f0f4f3; }
+  td input[type="radio"] { width: 20px; height: 20px; }
+  .in-cantidad, .in-unidad, .in-densidad, .in-ajustada, .in-peso { text-align: center; }
+  td.col-peso { background: #e3f2ec; }
+  tbody tr:nth-child(even):not(.fila-marcada) td:not(.col-peso) { background: #eaf7ef; }
+  .in-peso {
+    font-weight: 800;
+    color: var(--primario-dark);
+    background: transparent !important;
+  }
+  tr.fila-marcada td { background: #4a4a4a; }
+  tr.fila-marcada td.col-peso { background: #3d3d3d; }
+  tr.fila-marcada input, tr.fila-marcada select { color: #fff; }
+  tr.fila-marcada .in-peso { color: #fff; }
+  tr.fila-marcada input[readonly] { background: transparent; }
+  tr.fila-marcada input::placeholder { color: rgba(255,255,255,0.6); }
+  .btn-eliminar-fila {
+    width: 30px;
+    height: 30px;
+    border: none;
+    border-radius: 6px;
+    background: #f1e3e3;
+    color: var(--peligro);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .btn-secundario {
+    margin-top: 12px;
+    width: 100%;
+    padding: 12px;
+    border: 1px dashed var(--primario);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--primario-dark);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .acciones { margin-top: 20px; }
+  .btn-primario {
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primario);
+    color: #fff;
+    font-size: 1.05rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-primario:active { background: var(--primario-dark); }
+  .caja-escalado {
+    margin-top: 16px;
+    padding: 12px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    background: var(--panel);
+  }
+  .caja-escalado label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--texto-sec);
+    margin-bottom: 6px;
+  }
+  .fila-escalado {
+    display: flex;
+    gap: 8px;
+  }
+  .fila-escalado input {
+    flex: 1;
+    padding: 10px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    font-size: 1rem;
+  }
+  .fila-escalado button {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    background: var(--primario);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .ayuda {
+    font-size: 0.8rem;
+    color: var(--texto-sec);
+    margin: 8px 2px 0;
+  }
+  .comentarios-generales {
+    margin-top: 16px;
+  }
+  .comentarios-generales label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--texto-sec);
+    margin-bottom: 6px;
+  }
+  .comentarios-generales textarea {
+    width: 100%;
+    resize: vertical;
+    padding: 10px 12px;
+    border: 1px solid var(--borde);
+    border-radius: 8px;
+    font-size: 1rem;
+    font-family: inherit;
+    background: var(--panel);
+    color: var(--texto);
+  }
+  .oculto { display: none !important; }
+  @media (min-width: 700px) {
+    .titulo-input { font-size: 1.3rem; }
+  }
+  @media print {
+    @page { size: A4 portrait; margin: 12mm; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    body { background: #fff; }
+    .tabs, .icon-btn, input[type="file"], .btn-secundario, .caja-escalado, .acciones, .ayuda,
+    .col-ref, .col-del { display: none !important; }
+    .topbar { position: static; background: none !important; box-shadow: none; padding: 0 0 10px; }
+    .titulo-input {
+      background: none !important;
+      color: #000 !important;
+      font-size: 20px;
+      padding: 0;
+    }
+    #descripcion, #comentariosEsc {
+      background: none !important;
+      color: #000 !important;
+      border: 1px solid #999 !important;
+    }
+    main { max-width: 100%; padding: 0; }
+    .tabla-wrap { overflow: visible !important; border: 1px solid #000; }
+    table { min-width: 0 !important; }
+    th { background: #ddd !important; color: #000 !important; }
+    tr.fila-marcada td { background: #ccc !important; color: #000 !important; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="tabs">
+  <button class="tab-btn activo" data-tab="escalar">Escalar receta</button>
+  <button class="tab-btn" data-tab="regla3">Regla de 3</button>
+</nav>
+
+<section id="tab-escalar" class="tab-panel">
+  <header class="topbar">
+    <button id="btnNuevaEsc" class="icon-btn" title="Nueva receta">＋</button>
+    <input id="tituloEsc" class="titulo-input" type="text" placeholder="Título" autocomplete="off">
+    <button id="btnAbrirEsc" class="icon-btn" title="Abrir receta">📂</button>
+    <button id="btnImprimirEsc" class="icon-btn" title="Imprimir">🖨️</button>
+    <input id="inputArchivoEsc" type="file" accept=".json,application/json" style="display:none">
+  </header>
+
+  <main>
+    <div class="tabla-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-check" title="Marcar al comprar o cocinar">✓</th>
+            <th class="col-ingrediente">Ingrediente</th>
+            <th class="col-cantidad">Cantidad</th>
+            <th class="col-unidad">Unidad</th>
+            <th class="col-densidad">Dens.<br>(g/ml)</th>
+            <th class="col-ref">Ref.</th>
+            <th class="col-ajustada col-x">Ajustada</th>
+            <th class="col-num col-x col-peso">Peso (g)</th>
+            <th class="col-notas">Notas</th>
+            <th class="col-del"></th>
+          </tr>
+        </thead>
+        <tbody id="filasEsc"></tbody>
+      </table>
+    </div>
+    <p class="ayuda">Marca ⦿ el ingrediente de referencia. La densidad se sugiere sola para líquidos habituales (agua, vinagre, aceite, leche...); edítala si conoces el valor exacto. Usa "Notas" para apuntar ajustes manuales (ej. "le puse menos sal") de cara a la próxima vez.</p>
+
+    <button id="btnFilaEsc" class="btn-secundario">+ Añadir ingrediente</button>
+
+    <div class="caja-escalado">
+      <label for="nuevaCantidadRef">Nueva cantidad del ingrediente de referencia</label>
+      <div class="fila-escalado">
+        <input id="nuevaCantidadRef" type="number" inputmode="decimal" placeholder="Ej. 1000">
+        <button id="btnCalcularEsc">Calcular</button>
+      </div>
+    </div>
+
+    <div class="comentarios-generales">
+      <label for="comentariosEsc">Comentarios</label>
+      <textarea id="comentariosEsc" rows="3" placeholder="Comentarios generales de la receta..."></textarea>
+    </div>
+
+    <div class="acciones">
+      <button id="btnGuardarEsc" class="btn-primario">Guardar receta</button>
+    </div>
+  </main>
+</section>
+
+<section id="tab-regla3" class="tab-panel oculto">
+  <header class="topbar">
+    <button id="btnNueva" class="icon-btn" title="Nueva receta">＋</button>
+    <input id="titulo" class="titulo-input" type="text" placeholder="Título" autocomplete="off">
+    <button id="btnAbrir" class="icon-btn" title="Abrir receta">📂</button>
+    <button id="btnImprimir" class="icon-btn" title="Imprimir">🖨️</button>
+    <input id="inputArchivo" type="file" accept=".json,application/json" style="display:none">
+  </header>
+
+  <main>
+    <textarea id="descripcion" placeholder="Descripción (opcional)" rows="2"></textarea>
+
+    <div class="tabla-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th class="col-desc">Descripción</th>
+            <th class="col-num">Si A</th>
+            <th class="col-num">Es B</th>
+            <th class="col-num">Si C</th>
+            <th class="col-num col-x">Resultado</th>
+            <th class="col-del"></th>
+          </tr>
+        </thead>
+        <tbody id="filas"></tbody>
+      </table>
+    </div>
+
+    <button id="btnFila" class="btn-secundario">+ Añadir fila</button>
+
+    <div class="acciones">
+      <button id="btnGuardar" class="btn-primario">Guardar receta</button>
+    </div>
+  </main>
+</section>
+
+<script>
+/* ---------- Pestañas ---------- */
+const tabBtns = document.querySelectorAll(".tab-btn");
+const tabPanels = {
+  regla3: document.getElementById("tab-regla3"),
+  escalar: document.getElementById("tab-escalar"),
+};
+
+function activarPestana(clave) {
+  tabBtns.forEach((b) => b.classList.toggle("activo", b.dataset.tab === clave));
+  Object.entries(tabPanels).forEach(([k, panel]) => panel.classList.toggle("oculto", k !== clave));
+}
+
+tabBtns.forEach((btn) => {
+  btn.addEventListener("click", () => activarPestana(btn.dataset.tab));
+});
+
+function nombreArchivoValido(titulo) {
+  return titulo.replace(/[\\/:*?"<>|]/g, "-").trim() || "receta";
+}
+
+/* ---------- Pestaña 1: Regla de 3 ---------- */
+const elTitulo = document.getElementById("titulo");
+const elDescripcion = document.getElementById("descripcion");
+const elFilas = document.getElementById("filas");
+
+const btnFila = document.getElementById("btnFila");
+const btnGuardar = document.getElementById("btnGuardar");
+const btnNueva = document.getElementById("btnNueva");
+const btnAbrir = document.getElementById("btnAbrir");
+const inputArchivo = document.getElementById("inputArchivo");
+
+function calcularX(a, b, c) {
+  a = parseFloat(a);
+  b = parseFloat(b);
+  c = parseFloat(c);
+  if (isNaN(a) || isNaN(b) || isNaN(c) || a === 0) return "";
+  const x = (b * c) / a;
+  return Number.isInteger(x) ? String(x) : x.toFixed(2).replace(/\.?0+$/, "");
+}
+
+function crearFila(datos = { desc: "", a: "", b: "", c: "" }) {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td class="col-desc"><input type="text" class="in-desc" placeholder="Concepto"></td>
+    <td class="col-num"><input type="number" class="in-a" inputmode="decimal" placeholder="A"></td>
+    <td class="col-num"><input type="number" class="in-b" inputmode="decimal" placeholder="B"></td>
+    <td class="col-num"><input type="number" class="in-c" inputmode="decimal" placeholder="C"></td>
+    <td class="col-num col-x"><input type="text" class="in-x" placeholder="D" readonly></td>
+    <td class="col-del"><button class="btn-eliminar-fila" title="Eliminar fila">−</button></td>
+  `;
+
+  const inDesc = tr.querySelector(".in-desc");
+  const inA = tr.querySelector(".in-a");
+  const inB = tr.querySelector(".in-b");
+  const inC = tr.querySelector(".in-c");
+  const inX = tr.querySelector(".in-x");
+
+  inDesc.value = datos.desc || "";
+  inA.value = datos.a ?? "";
+  inB.value = datos.b ?? "";
+  inC.value = datos.c ?? "";
+  inX.value = calcularX(inA.value, inB.value, inC.value);
+
+  function recalcular() {
+    inX.value = calcularX(inA.value, inB.value, inC.value);
+  }
+  inA.addEventListener("input", recalcular);
+  inB.addEventListener("input", recalcular);
+  inC.addEventListener("input", recalcular);
+
+  tr.querySelector(".btn-eliminar-fila").addEventListener("click", () => tr.remove());
+
+  elFilas.appendChild(tr);
+}
+
+function limpiarFilas() {
+  elFilas.innerHTML = "";
+}
+
+function obtenerFilasActuales() {
+  const filas = [];
+  elFilas.querySelectorAll("tr").forEach((tr) => {
+    filas.push({
+      desc: tr.querySelector(".in-desc").value,
+      a: tr.querySelector(".in-a").value,
+      b: tr.querySelector(".in-b").value,
+      c: tr.querySelector(".in-c").value,
+    });
+  });
+  return filas;
+}
+
+function nuevaReceta() {
+  elTitulo.value = "";
+  elDescripcion.value = "";
+  limpiarFilas();
+  crearFila();
+  elTitulo.focus();
+}
+
+async function guardarRecetaActual() {
+  const titulo = elTitulo.value.trim();
+  if (!titulo) {
+    alert("Ponle un título a la receta antes de guardar.");
+    elTitulo.focus();
+    return;
+  }
+
+  const receta = {
+    titulo,
+    descripcion: elDescripcion.value,
+    filas: obtenerFilasActuales(),
+    actualizado: new Date().toISOString(),
+  };
+
+  const guardado = await descargarJson(receta, nombreArchivoValido(titulo));
+  if (guardado) avisar(btnGuardar, "Receta guardada");
+}
+
+function cargarRecetaRegla3(receta) {
+  elTitulo.value = receta.titulo || "";
+  elDescripcion.value = receta.descripcion || "";
+  limpiarFilas();
+  (receta.filas || []).forEach(crearFila);
+  if (!receta.filas || receta.filas.length === 0) crearFila();
+}
+
+function abrirDesdeArchivo(file) {
+  const lector = new FileReader();
+  lector.onload = () => {
+    let receta;
+    try {
+      receta = JSON.parse(lector.result);
+    } catch {
+      alert("Ese archivo no es una receta válida.");
+      return;
+    }
+    cargarRecetaRegla3(receta);
+  };
+  lector.onerror = () => alert("No se ha podido leer el archivo.");
+  lector.readAsText(file);
+}
+
+btnFila.addEventListener("click", () => crearFila());
+btnGuardar.addEventListener("click", guardarRecetaActual);
+btnNueva.addEventListener("click", () => {
+  if (confirm("¿Empezar una receta nueva? Se perderán los cambios no guardados.")) {
+    nuevaReceta();
+  }
+});
+btnAbrir.addEventListener("click", () => inputArchivo.click());
+inputArchivo.addEventListener("change", () => {
+  if (inputArchivo.files[0]) abrirDesdeArchivo(inputArchivo.files[0]);
+  inputArchivo.value = "";
+});
+document.getElementById("btnImprimir").addEventListener("click", () => window.print());
+
+/* ---------- Utilidades comunes ---------- */
+async function descargarJson(datos, nombre) {
+  const contenido = JSON.stringify(datos, null, 2);
+  const nombreArchivo = `${nombre}.json`;
+
+  if (navigator.canShare) {
+    const file = new File([contenido], nombreArchivo, { type: "application/json" });
+    if (navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] });
+        return true;
+      } catch (err) {
+        if (err && err.name === "AbortError") return false;
+        // si el share falla por otro motivo, seguimos con la descarga clásica
+      }
+    }
+  }
+
+  const blob = new Blob([contenido], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombreArchivo;
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  URL.revokeObjectURL(url);
+  return true;
+}
+
+function avisar(boton, msg) {
+  const original = boton.textContent;
+  boton.textContent = msg;
+  boton.disabled = true;
+  setTimeout(() => {
+    boton.textContent = original;
+    boton.disabled = false;
+  }, 900);
+}
+
+/* ---------- Pestaña 2: Escalar receta ---------- */
+
+// Densidades habituales de cocina (g/ml), valores aproximados de referencia.
+const DENSIDADES = [
+  ["agua", 1], ["caldo", 1], ["leche", 1.03], ["nata", 1], ["crema de leche", 1],
+  ["vinagre", 1], ["vino", 0.99], ["cerveza", 1], ["zumo", 1.04], ["jugo", 1.04],
+  ["aceite de oliva", 0.92], ["aceite de girasol", 0.92], ["aceite vegetal", 0.92], ["aceite", 0.92],
+  ["miel", 1.42], ["sirope", 1.38], ["jarabe", 1.38],
+  ["mantequilla derretida", 0.91], ["mantequilla", 0.91],
+  ["salsa de soja", 1.2], ["ron", 0.94], ["whisky", 0.94], ["licor", 0.94], ["alcohol", 0.94],
+];
+
+function normalizar(txt) {
+  return (txt || "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .trim();
+}
+
+function buscarDensidad(nombreIngrediente) {
+  const texto = normalizar(nombreIngrediente);
+  if (!texto) return null;
+  let mejor = null;
+  for (const [clave, valor] of DENSIDADES) {
+    if (texto.includes(clave) && (!mejor || clave.length > mejor[0].length)) {
+      mejor = [clave, valor];
+    }
+  }
+  return mejor ? mejor[1] : null;
+}
+
+// Unidades admitidas: de peso (van directas a gramos) o de volumen
+// (se convierten primero a mililitros y de ahí a gramos según la densidad).
+const UNIDADES = {
+  gr: { etiqueta: "gr", tipo: "peso", factor: 1 },
+  kg: { etiqueta: "kg", tipo: "peso", factor: 1000 },
+  ml: { etiqueta: "ml", tipo: "volumen", factor: 1 },
+  l: { etiqueta: "litros", tipo: "volumen", factor: 1000 },
+  taza_cafe: { etiqueta: "taza de café", tipo: "volumen", factor: 100 },
+  taza_cafe_leche: { etiqueta: "taza de café con leche", tipo: "volumen", factor: 200 },
+  cuch_postre: { etiqueta: "cucharada de postre", tipo: "volumen", factor: 10 },
+  cuch_sopera: { etiqueta: "cucharada sopera", tipo: "volumen", factor: 15 },
+};
+
+function esVolumen(unidad) {
+  return UNIDADES[unidad] ? UNIDADES[unidad].tipo === "volumen" : false;
+}
+
+const elTituloEsc = document.getElementById("tituloEsc");
+const elFilasEsc = document.getElementById("filasEsc");
+const btnFilaEsc = document.getElementById("btnFilaEsc");
+const btnGuardarEsc = document.getElementById("btnGuardarEsc");
+const btnNuevaEsc = document.getElementById("btnNuevaEsc");
+const btnAbrirEsc = document.getElementById("btnAbrirEsc");
+const inputArchivoEsc = document.getElementById("inputArchivoEsc");
+const nuevaCantidadRef = document.getElementById("nuevaCantidadRef");
+const btnCalcularEsc = document.getElementById("btnCalcularEsc");
+const elComentariosEsc = document.getElementById("comentariosEsc");
+
+let factorEscalado = 1;
+
+function pesoGramos(cantidad, unidad, densidad) {
+  const info = UNIDADES[unidad];
+  if (!info) return cantidad;
+  if (info.tipo === "peso") return cantidad * info.factor;
+  const ml = cantidad * info.factor;
+  return ml * (parseFloat(densidad) || 1);
+}
+
+function formatearNumero(n) {
+  if (isNaN(n)) return "";
+  return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, "");
+}
+
+function crearFilaEsc(datos = { ingrediente: "", cantidad: "", unidad: "gr", densidad: "", notas: "", marcado: false }) {
+  const tr = document.createElement("tr");
+  tr.innerHTML = `
+    <td class="col-check"><input type="checkbox" class="in-marcado"></td>
+    <td class="col-ingrediente"><input type="text" class="in-ingrediente" placeholder="Ingrediente"></td>
+    <td class="col-cantidad"><input type="number" class="in-cantidad" inputmode="decimal" placeholder="0"></td>
+    <td class="col-unidad">
+      <select class="in-unidad">
+        <option value="gr">gr</option>
+        <option value="kg">kg</option>
+        <option value="ml">ml</option>
+        <option value="l">litros</option>
+        <option value="taza_cafe">taza de café</option>
+        <option value="taza_cafe_leche">taza de café con leche</option>
+        <option value="cuch_postre">cucharada de postre</option>
+        <option value="cuch_sopera">cucharada sopera</option>
+      </select>
+    </td>
+    <td class="col-densidad"><input type="number" class="in-densidad" inputmode="decimal" placeholder="1" step="0.01" disabled></td>
+    <td class="col-ref" style="text-align:center"><input type="radio" name="referenciaEsc" class="in-ref"></td>
+    <td class="col-ajustada col-x"><input type="text" class="in-ajustada" readonly></td>
+    <td class="col-num col-x col-peso"><input type="text" class="in-peso" readonly></td>
+    <td class="col-notas"><input type="text" class="in-notas" placeholder="Ej. le puse menos sal"></td>
+    <td class="col-del"><button class="btn-eliminar-fila" title="Eliminar fila">−</button></td>
+  `;
+
+  const inIngrediente = tr.querySelector(".in-ingrediente");
+  const inCantidad = tr.querySelector(".in-cantidad");
+  const inUnidad = tr.querySelector(".in-unidad");
+  const inDensidad = tr.querySelector(".in-densidad");
+  const inAjustada = tr.querySelector(".in-ajustada");
+  const inPeso = tr.querySelector(".in-peso");
+  const inNotas = tr.querySelector(".in-notas");
+  const inRef = tr.querySelector(".in-ref");
+  const inMarcado = tr.querySelector(".in-marcado");
+
+  inIngrediente.value = datos.ingrediente || "";
+  inCantidad.value = datos.cantidad ?? "";
+  inUnidad.value = datos.unidad || "gr";
+  inDensidad.value = datos.densidad ?? "";
+  inDensidad.disabled = !esVolumen(inUnidad.value);
+  inNotas.value = datos.notas || "";
+  inRef.checked = !!datos.referencia;
+  inMarcado.checked = !!datos.marcado;
+  tr.classList.toggle("fila-marcada", inMarcado.checked);
+
+  inMarcado.addEventListener("change", () => {
+    tr.classList.toggle("fila-marcada", inMarcado.checked);
+  });
+
+  function recalcularFila() {
+    const cantidad = parseFloat(inCantidad.value) || 0;
+    const ajustada = cantidad * factorEscalado;
+    inAjustada.value = inCantidad.value === "" ? "" : formatearNumero(ajustada);
+    const peso = pesoGramos(ajustada, inUnidad.value, inDensidad.value);
+    inPeso.value = inCantidad.value === "" ? "" : formatearNumero(peso);
+  }
+
+  inUnidad.addEventListener("change", () => {
+    inDensidad.disabled = !esVolumen(inUnidad.value);
+    if (esVolumen(inUnidad.value) && !inDensidad.value) {
+      const sugerida = buscarDensidad(inIngrediente.value);
+      if (sugerida) inDensidad.value = sugerida;
+    }
+    recalcularFila();
+  });
+
+  inIngrediente.addEventListener("blur", () => {
+    if (esVolumen(inUnidad.value) && !inDensidad.value) {
+      const sugerida = buscarDensidad(inIngrediente.value);
+      if (sugerida) {
+        inDensidad.value = sugerida;
+        recalcularFila();
+      }
+    }
+  });
+
+  inCantidad.addEventListener("input", recalcularFila);
+  inDensidad.addEventListener("input", recalcularFila);
+
+  tr.querySelector(".btn-eliminar-fila").addEventListener("click", () => tr.remove());
+
+  elFilasEsc.appendChild(tr);
+  recalcularFila();
+}
+
+function limpiarFilasEsc() {
+  elFilasEsc.innerHTML = "";
+}
+
+function obtenerFilasEscActuales() {
+  const filas = [];
+  elFilasEsc.querySelectorAll("tr").forEach((tr) => {
+    filas.push({
+      ingrediente: tr.querySelector(".in-ingrediente").value,
+      cantidad: tr.querySelector(".in-cantidad").value,
+      unidad: tr.querySelector(".in-unidad").value,
+      densidad: tr.querySelector(".in-densidad").value,
+      notas: tr.querySelector(".in-notas").value,
+      referencia: tr.querySelector(".in-ref").checked,
+      ajustada: tr.querySelector(".in-ajustada").value,
+      peso: tr.querySelector(".in-peso").value,
+      marcado: tr.querySelector(".in-marcado").checked,
+    });
+  });
+  return filas;
+}
+
+function nuevaRecetaEsc() {
+  elTituloEsc.value = "";
+  nuevaCantidadRef.value = "";
+  elComentariosEsc.value = "";
+  factorEscalado = 1;
+  limpiarFilasEsc();
+  crearFilaEsc();
+  elTituloEsc.focus();
+}
+
+function calcularEscalado() {
+  const filas = Array.from(elFilasEsc.querySelectorAll("tr"));
+  const filaRef = filas.find((tr) => tr.querySelector(".in-ref").checked);
+  if (!filaRef) {
+    alert("Marca con ⦿ qué ingrediente vas a usar como referencia.");
+    return;
+  }
+  const cantidadOriginalRef = parseFloat(filaRef.querySelector(".in-cantidad").value);
+  const nuevaCantidad = parseFloat(nuevaCantidadRef.value);
+  if (!cantidadOriginalRef || isNaN(nuevaCantidad)) {
+    alert("Rellena la cantidad original del ingrediente de referencia y la nueva cantidad.");
+    return;
+  }
+
+  factorEscalado = nuevaCantidad / cantidadOriginalRef;
+
+  filas.forEach((tr) => {
+    tr.querySelector(".in-cantidad").dispatchEvent(new Event("input"));
+  });
+}
+
+async function guardarRecetaEscActual() {
+  const titulo = elTituloEsc.value.trim();
+  if (!titulo) {
+    alert("Ponle un título a la receta antes de guardar.");
+    elTituloEsc.focus();
+    return;
+  }
+
+  const receta = {
+    titulo,
+    nuevaCantidadRef: nuevaCantidadRef.value,
+    factorEscalado,
+    comentarios: elComentariosEsc.value,
+    filas: obtenerFilasEscActuales(),
+    actualizado: new Date().toISOString(),
+  };
+
+  const guardado = await descargarJson(receta, nombreArchivoValido(titulo));
+  if (guardado) avisar(btnGuardarEsc, "Receta guardada");
+}
+
+function cargarRecetaEscalar(receta) {
+  elTituloEsc.value = receta.titulo || "";
+  nuevaCantidadRef.value = receta.nuevaCantidadRef || "";
+  elComentariosEsc.value = receta.comentarios || "";
+  factorEscalado = parseFloat(receta.factorEscalado) || 1;
+  limpiarFilasEsc();
+  (receta.filas || []).forEach(crearFilaEsc);
+  if (!receta.filas || receta.filas.length === 0) crearFilaEsc();
+}
+
+function abrirDesdeArchivoEsc(file) {
+  const lector = new FileReader();
+  lector.onload = () => {
+    let receta;
+    try {
+      receta = JSON.parse(lector.result);
+    } catch {
+      alert("Ese archivo no es una receta válida.");
+      return;
+    }
+    cargarRecetaEscalar(receta);
+  };
+  lector.onerror = () => alert("No se ha podido leer el archivo.");
+  lector.readAsText(file);
+}
+
+btnFilaEsc.addEventListener("click", () => crearFilaEsc());
+btnGuardarEsc.addEventListener("click", guardarRecetaEscActual);
+btnCalcularEsc.addEventListener("click", calcularEscalado);
+btnNuevaEsc.addEventListener("click", () => {
+  if (confirm("¿Empezar una receta nueva? Se perderán los cambios no guardados.")) {
+    nuevaRecetaEsc();
+  }
+});
+btnAbrirEsc.addEventListener("click", () => inputArchivoEsc.click());
+inputArchivoEsc.addEventListener("change", () => {
+  if (inputArchivoEsc.files[0]) abrirDesdeArchivoEsc(inputArchivoEsc.files[0]);
+  inputArchivoEsc.value = "";
+});
+document.getElementById("btnImprimirEsc").addEventListener("click", () => window.print());
+
+/* ---------- Estado inicial ---------- */
+nuevaReceta();
+nuevaRecetaEsc();
+</script>
+</body>
+</html>
