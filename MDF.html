@@ -7,6 +7,10 @@
 <meta name="claude:search" content="Herramienta para abrir por dentro documentos de Word, Excel y PowerPoint y ver todo lo que contienen: metadatos, autores, fechas, huellas de edición rsid, rutas externas, hojas ocultas y metadatos de las imágenes incrustadas. Permite editar o borrar cualquier pieza interna, comprobar que el archivo sigue siendo válido y descargarlo limpio. Funciona en el navegador sin subir el archivo; parecido a un inspector de documentos o un limpiador de metadatos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<script>/* tamaño según el ancho de la ventana del navegador (outerWidth: no cambia con el zoom, así el zoom sigue funcionando) + A-/A+ */
+(function(){var R=document.documentElement;function fit(){var w=outerWidth||innerWidth;var f=16+(w-1440)*0.0062;f=Math.max(16,Math.min(28,f));if(innerWidth<700)f=16;R.style.setProperty('--fs',f.toFixed(2)+'px')}
+var z=1;try{z=parseFloat(localStorage.getItem('rx-zoom'))||1}catch(e){}R.style.setProperty('--uz',z);fit();addEventListener('resize',fit);addEventListener('DOMContentLoaded',function(){var o=document.getElementById('zv');if(o)o.textContent=Math.round(z*100)+'%';document.querySelectorAll('[data-z]').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();rxZoom(parseFloat(b.dataset.z))})})});
+window.rxZoom=function(d){z=d===0?1:Math.round(Math.max(.7,Math.min(1.8,z+d))*10)/10;R.style.setProperty('--uz',z);try{localStorage.setItem('rx-zoom',z)}catch(e){}var o=document.getElementById('zv');if(o)o.textContent=Math.round(z*100)+'%'};})();</script>
 <style>
 /* VOICE: herramienta de inspección, precisa y tranquila
    IDEA: una radiografía: el documento abierto en canal, cada pieza a la vista
@@ -16,7 +20,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e7edf0);--mut:light-dark(#56636c,#95a6b0);--line:light-dark(#d5dee3,#27373f);--pan:light-dark(#e3ecf0,#172731);--red:light-dark(#e3120b,#ff6157);--sl:light-dark(#2e6f8e,#78b9d8);--ok:light-dark(#1d7a4b,#5fcb93);--wa:light-dark(#9a5a00,#f0b14a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{font-size:clamp(16px,calc(0.62vw + 8.5px),30px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{font-size:calc(var(--fs,16px) * var(--uz,1));-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{max-width:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 Inter,system-ui,sans-serif}
 h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
@@ -49,6 +53,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 .top p{margin:8px 0 0;max-width:64ch;color:var(--mut)}
 .lock{font-size:0.875rem;color:var(--ok);font-weight:600;white-space:nowrap}
 .hr{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.zm{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--bg)}.zm button{min-height:2.25rem;border:0;border-radius:0;padding:0 12px;font-weight:600;background:none}.zm button+button{border-left:1px solid var(--line)}
 .ver{font-size:0.875rem;font-weight:600;color:var(--mut);letter-spacing:.02em}.top{align-items:center}
 @media(max-width:600px){.hr{align-items:flex-start}}
 </style>
@@ -59,7 +64,7 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 <header class="band top">
   <div><h1>Rayos X de documentos</h1>
   <p>Abre PDF, Word, Excel, PowerPoint, LibreOffice, fotos, audio, vídeo o textos, uno o muchos a la vez, y mira todo lo que llevan dentro: autor, fechas, ubicación GPS, cámara, huellas de edición, datos personales… Cámbialo todo y descárgalo limpio.</p></div>
-  <div class="hr"><span class="ver">Versión: 5-261-214</span><span class="lock">● El archivo no sale de tu ordenador</span><button class="pri" id="nuevo" data-act="other" hidden>Abrir otro archivo</button></div>
+  <div class="hr"><span class="ver">Versión: 6-261-214</span><span class="zm" role="group" aria-label="Tamaño del texto"><button type="button" data-z="-0.1" aria-label="Letra más pequeña">A−</button><button type="button" id="zv" data-z="0" title="Volver al tamaño normal">100%</button><button type="button" data-z="0.1" aria-label="Letra más grande">A+</button></span><span class="lock">● El archivo no sale de tu ordenador</span><button class="pri" id="nuevo" data-act="other" hidden>Abrir otro archivo</button></div>
 </header>
 
 <style>
